@@ -3,830 +3,706 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Relay — One MCP server. 40+ tools. Zero config.</title>
+<title>Relay - One MCP server. 40+ tools. Zero config.</title>
 <meta name="description" content="MCP server for AI agents. Memory, web fetch, search, file ops, screenshots, and multi-agent coordination in a single Go binary.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* ===== CSS RESET ===== */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
 
-/* ===== THEME TOKENS ===== */
 :root {
   --bg: #fafafa;
-  --fg: #0a0a0a;
-  --fg-muted: #525252;
-  --fg-subtle: #a3a3a3;
-  --border: #e5e5e5;
-  --border-strong: #d4d4d4;
-  --surface: #ffffff;
-  --surface-2: #f5f5f5;
-  --accent: #0a0a0a;
-  --accent-fg: #fafafa;
-  --code-bg: #f0f0f0;
-  --code-fg: #171717;
-  --green: #22c55e;
-  --overlay: rgba(0,0,0,0.55);
+  --bg-soft: #f0f0f0;
+  --bg-card: #f5f5f5;
+  --text: #1a1a1a;
+  --text-soft: #666666;
+  --text-muted: #999999;
+  --border: #e8e8e8;
+  --opacity-label: 0.35;
+  --contrib-0: #e8e8e8;
+  --contrib-1: #c6e8c9;
+  --contrib-2: #7bc97f;
+  --contrib-3: #3ba53f;
+  --contrib-4: #1a6b2e;
 }
 
-html.dark {
+.dark {
   --bg: #0a0a0a;
-  --fg: #fafafa;
-  --fg-muted: #a3a3a3;
-  --fg-subtle: #525252;
-  --border: #1f1f1f;
-  --border-strong: #2e2e2e;
-  --surface: #111111;
-  --surface-2: #1a1a1a;
-  --accent: #fafafa;
-  --accent-fg: #0a0a0a;
-  --code-bg: #161616;
-  --code-fg: #e0e0e0;
-  --green: #22c55e;
-  --overlay: rgba(0,0,0,0.65);
+  --bg-soft: #111111;
+  --bg-card: #141414;
+  --text: #fafafa;
+  --text-soft: #aaaaaa;
+  --text-muted: #666666;
+  --border: #1a1a1a;
+  --opacity-label: 0.4;
+  --contrib-0: #1a1a1a;
+  --contrib-1: #0e4429;
+  --contrib-2: #006d32;
+  --contrib-3: #26a641;
+  --contrib-4: #39d353;
 }
 
-/* ===== BASE ===== */
 html { scroll-behavior: smooth; }
+
 body {
-  font-family: 'Archivo', system-ui, sans-serif;
+  font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
   background: var(--bg);
-  color: var(--fg);
+  color: var(--text);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.3s, color 0.3s;
+  transition: background 0.3s, color 0.3s;
 }
+
 a { color: inherit; text-decoration: none; }
-img { max-width: 100%; display: block; }
-.container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-.container-wide { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
 
-/* ===== LABELS ===== */
-.label {
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--fg-subtle);
+/* Theme toggle */
+.theme-toggle {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 1000;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
 }
-.label-accent {
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--fg-muted);
-}
+.theme-toggle:hover { transform: translateY(-2px); }
+.theme-toggle svg { width: 18px; height: 18px; color: var(--text); }
+.dark-icon { display: none; }
+.dark .dark-icon { display: block; }
+.dark .light-icon { display: none; }
 
-/* ===== NAV ===== */
+/* Nav */
 nav {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 100;
-  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  left: 0;
+  width: 100%;
+  z-index: 999;
+  padding: 14px 24px;
+  background: transparent;
+  color: var(--text);
+  transition: background 0.3s, border-color 0.3s;
+  border-bottom: 1px solid transparent;
+}
+nav.scrolled {
+  background: rgba(250,250,250,0.85);
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
-.nav-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 24px;
-  height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.dark nav.scrolled {
+  background: rgba(10,10,10,0.85);
 }
-.nav-brand {
+.nav-inner {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.nav-logo {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   font-weight: 600;
-  font-size: 1.05rem;
+  font-size: 16px;
   letter-spacing: -0.01em;
 }
-.nav-brand .logo-mark {
-  width: 28px; height: 28px;
-  border: 1.5px solid var(--fg);
-  border-radius: 6px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 0.8rem; font-weight: 700;
+.nav-logo svg { display: block; }
+.nav-links {
+  display: flex;
+  gap: 28px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-soft);
 }
-.nav-links { display: flex; align-items: center; gap: 28px; }
-.nav-links a {
-  font-size: 0.85rem;
-  color: var(--fg-muted);
+.nav-links a { transition: color 0.2s; }
+.nav-links a:hover { color: var(--text); }
+.nav-actions {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.nav-gh {
+  color: var(--text-soft);
   transition: color 0.2s;
 }
-.nav-links a:hover { color: var(--fg); }
-.nav-right { display: flex; align-items: center; gap: 20px; }
-.theme-toggle {
-  background: none; border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  width: 38px; height: 38px;
-  cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 1rem;
-  color: var(--fg);
-  transition: background 0.2s, border-color 0.2s;
-}
-.theme-toggle:hover { background: var(--surface-2); }
+.nav-gh:hover { color: var(--text); }
 .nav-cta {
-  font-size: 0.85rem;
-  font-weight: 500;
-  background: var(--accent);
-  color: var(--accent-fg);
-  padding: 8px 16px;
+  background: var(--text);
+  color: var(--bg);
   border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
   transition: opacity 0.2s;
 }
 .nav-cta:hover { opacity: 0.85; }
-@media (max-width: 640px) {
-  .nav-links { display: none; }
-}
+@media (max-width: 768px) { .nav-links { display: none; } }
 
-/* ===== HERO ===== */
+/* Hero */
 .hero {
-  padding: 96px 0 80px;
-  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  padding: 140px 24px 60px;
+  color: var(--text);
+  transition: background 0.3s, color 0.3s;
 }
-.hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  font-size: 0.72rem;
+.hero-inner { max-width: 1000px; margin: 0 auto; }
+.hero-eyebrow {
+  font-size: 11px;
   font-weight: 500;
-  color: var(--fg-muted);
-  margin-bottom: 28px;
-}
-.hero-badge .dot {
-  width: 7px; height: 7px;
-  background: var(--green);
-  border-radius: 50%;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: var(--opacity-label);
+  margin-bottom: 16px;
 }
 .hero h1 {
-  font-size: clamp(2.2rem, 5.5vw, 4rem);
+  font-size: 40px;
   font-weight: 300;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
-  margin-bottom: 20px;
-  max-width: 760px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-bottom: 16px;
+  max-width: 600px;
 }
-.hero h1 em {
-  font-style: italic;
-  font-weight: 400;
-}
-.hero p {
-  font-size: 1.1rem;
-  color: var(--fg-muted);
-  max-width: 560px;
+.hero-sub {
+  font-size: 18px;
+  font-weight: 300;
+  color: var(--text-soft);
   margin-bottom: 36px;
-  font-weight: 400;
+  max-width: 500px;
+  line-height: 1.5;
 }
 .hero-actions {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
+  margin-bottom: 40px;
 }
 .btn-primary {
+  background: var(--text);
+  color: var(--bg);
+  border-radius: 8px;
+  padding: 12px 22px;
+  font-size: 14px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.2s;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: var(--accent);
-  color: var(--accent-fg);
-  padding: 12px 24px;
-  border-radius: 10px;
-  font-size: 0.9rem;
-  font-weight: 500;
-  transition: opacity 0.2s;
 }
 .btn-primary:hover { opacity: 0.85; }
-.btn-ghost {
+.btn-outline {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 22px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--border-strong);
-  padding: 12px 20px;
-  border-radius: 10px;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--fg);
-  transition: background 0.2s;
 }
-.btn-ghost:hover { background: var(--surface-2); }
+.btn-outline:hover { border-color: var(--text); }
 .hero-meta {
-  margin-top: 40px;
   display: flex;
-  align-items: center;
-  gap: 24px;
+  gap: 20px;
+  font-size: 13px;
+  color: var(--text-muted);
   flex-wrap: wrap;
-  font-size: 0.82rem;
-  color: var(--fg-subtle);
 }
-.hero-meta span { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 768px) {
+  .hero { padding: 100px 24px 40px; }
+  .hero h1 { font-size: 28px; }
+  .hero-sub { font-size: 16px; }
+}
 
-/* ===== STATS ===== */
+/* Stats */
 .stats {
-  border-bottom: 1px solid var(--border);
-  padding: 0;
+  padding: 40px 24px 80px;
+  background: var(--bg);
+}
+.stats-inner { max-width: 1000px; margin: 0 auto; }
+.stats-eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: var(--opacity-label);
+  margin-bottom: 32px;
 }
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  gap: 32px;
 }
-.stat-cell {
-  padding: 36px 0;
-  text-align: center;
-  border-right: 1px solid var(--border);
+.stat-item {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
 }
-.stat-cell:last-child { border-right: none; }
-.stat-value {
-  font-size: 1.8rem;
+.stat-num {
+  font-size: 32px;
   font-weight: 300;
   letter-spacing: -0.02em;
   margin-bottom: 4px;
 }
 .stat-label {
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 0.68rem;
-  color: var(--fg-subtle);
-  font-weight: 500;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 400;
 }
-@media (max-width: 700px) {
+@media (max-width: 600px) {
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
-  .stat-cell:nth-child(2) { border-right: none; }
-  .stat-cell:nth-child(1), .stat-cell:nth-child(2) { border-bottom: 1px solid var(--border); }
+  .stat-num { font-size: 26px; }
 }
 
-/* ===== BANNER SECTIONS ===== */
-.banner {
-  position: relative;
-  height: 440px;
-  overflow: hidden;
-}
-.banner img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: grayscale(15%);
-}
-.banner-overlay {
-  position: absolute;
-  inset: 0;
-  background: var(--overlay);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 48px;
-}
-.banner-overlay .container-wide { padding: 0; }
-.banner-label {
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: rgba(255,255,255,0.6);
-  margin-bottom: 10px;
-}
-.banner-title {
-  font-size: clamp(1.6rem, 3.5vw, 2.6rem);
-  font-weight: 300;
-  letter-spacing: -0.02em;
-  color: #ffffff;
-  max-width: 620px;
-  line-height: 1.15;
-}
-.banner-title em { font-style: italic; }
-.banner-subtitle {
-  font-size: 0.95rem;
-  color: rgba(255,255,255,0.7);
-  margin-top: 12px;
-  max-width: 520px;
-}
-@media (max-width: 640px) {
-  .banner { height: 320px; }
-  .banner-overlay { padding: 28px; }
-}
-
-/* ===== SECTION HEADERS ===== */
-.section-header {
-  text-align: center;
-  padding: 80px 0 48px;
-}
-.section-header .label {
-  margin-bottom: 12px;
-  display: block;
-}
-.section-header h2 {
-  font-size: clamp(1.8rem, 4vw, 2.8rem);
-  font-weight: 300;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  max-width: 580px;
-  margin: 0 auto;
-}
-
-/* ===== FEATURE GRID ===== */
-.features {
-  padding: 0 0 80px;
-  border-bottom: 1px solid var(--border);
-}
-.feature-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1px;
-  background: var(--border);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.feature-card {
+/* Art section */
+.art-section {
+  padding: 0 24px;
   background: var(--bg);
-  padding: 36px 28px;
-  transition: background 0.2s;
 }
-.feature-card:hover { background: var(--surface-2); }
-.feature-icon {
-  width: 40px; height: 40px;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
+.art-inner { max-width: 1000px; margin: 0 auto; }
+.art-banner {
+  border-radius: 16px;
+  overflow: hidden;
+  height: 340px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 18px;
-  font-size: 1.2rem;
+  position: relative;
 }
-.feature-card h3 {
-  font-size: 1.05rem;
-  font-weight: 500;
-  margin-bottom: 8px;
+.art-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.art-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, rgba(0,0,0,0.2), rgba(0,0,0,0.5));
+  display: flex;
+  align-items: flex-end;
+  padding: 32px;
+}
+.art-text {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 300;
+  max-width: 400px;
   letter-spacing: -0.01em;
 }
-.feature-card p {
-  font-size: 0.88rem;
-  color: var(--fg-muted);
-  line-height: 1.5;
-}
-@media (max-width: 780px) {
-  .feature-grid { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 500px) {
-  .feature-grid { grid-template-columns: 1fr; }
-}
+@media (max-width: 768px) { .art-banner { height: 240px; } }
 
-/* ===== INSTALL ===== */
-.install {
-  padding: 80px 0;
-  border-bottom: 1px solid var(--border);
+/* Features */
+.features {
+  padding: 80px 24px;
+  background: var(--bg);
 }
-.install-inner {
-  max-width: 720px;
-  margin: 0 auto;
-  text-align: center;
+.features-inner { max-width: 1000px; margin: 0 auto; }
+.section-eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: var(--opacity-label);
+  margin-bottom: 16px;
 }
-.install h2 {
-  font-size: clamp(1.8rem, 4vw, 2.8rem);
+.section-heading {
+  font-size: 28px;
   font-weight: 300;
   letter-spacing: -0.02em;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
+  max-width: 600px;
+  line-height: 1.2;
 }
-.install p {
-  color: var(--fg-muted);
-  font-size: 1rem;
-  margin-bottom: 32px;
+.section-sub {
+  font-size: 16px;
+  color: var(--text-soft);
+  font-weight: 300;
+  margin-bottom: 48px;
+  max-width: 500px;
 }
-.code-block {
-  background: var(--code-bg);
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 48px;
+  margin-top: 40px;
+}
+.feature-item h3 {
+  font-size: 17px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.feature-item p {
+  font-size: 14px;
+  color: var(--text-soft);
+  font-weight: 300;
+  line-height: 1.6;
+}
+@media (max-width: 768px) {
+  .features-grid { grid-template-columns: 1fr; gap: 32px; }
+}
+
+/* Install */
+.install {
+  padding: 80px 24px;
+  background: var(--bg);
+}
+.install-inner { max-width: 1000px; margin: 0 auto; }
+.install-code {
+  background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 12px;
-  overflow: hidden;
-  text-align: left;
-  margin-bottom: 20px;
-}
-.code-block-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--code-bg) 70%, var(--surface-2));
-}
-.code-block-header .label {
-  font-size: 0.65rem;
-}
-.copy-btn {
-  background: none;
-  border: none;
-  color: var(--fg-subtle);
-  font-size: 0.78rem;
-  cursor: pointer;
-  padding: 2px 8px;
-  transition: color 0.2s;
-}
-.copy-btn:hover { color: var(--fg); }
-.code-block pre {
-  padding: 18px 20px;
-  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
-  font-size: 0.86rem;
-  line-height: 1.6;
-  color: var(--code-fg);
+  padding: 24px 28px;
+  margin-top: 32px;
+  font-family: 'SF Mono', 'Fira Code', 'Menlo', monospace;
+  font-size: 14px;
+  color: var(--text-soft);
   overflow-x: auto;
 }
-.code-block pre .prompt { color: var(--fg-subtle); user-select: none; }
-.code-block pre .flag { color: #6b9bd2; }
-.code-block pre .str { color: #9ec5a0; }
-.code-block pre .cmt { color: var(--fg-subtle); }
+.install-code .prompt { color: var(--text-muted); }
+.install-code .cmd { color: var(--text); }
 .install-tabs {
   display: inline-flex;
   gap: 4px;
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 4px;
-  margin-bottom: 24px;
+  margin-top: 32px;
+  margin-bottom: 0;
 }
 .install-tab {
   padding: 7px 16px;
-  font-size: 0.82rem;
+  font-size: 13px;
   font-weight: 500;
   border-radius: 7px;
   cursor: pointer;
-  color: var(--fg-muted);
+  color: var(--text-soft);
   transition: background 0.2s, color 0.2s;
 }
 .install-tab.active {
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--text);
+  color: var(--bg);
 }
 
-/* ===== CONTRIB GRAPH ===== */
-.contribution {
-  padding: 80px 0;
-  border-bottom: 1px solid var(--border);
+/* Contribution graph */
+.contrib-section {
+  padding: 80px 24px;
+  background: var(--bg);
 }
+.contrib-inner { max-width: 1000px; margin: 0 auto; }
 .contrib-header {
   display: flex;
-  align-items: flex-end;
   justify-content: space-between;
-  margin-bottom: 32px;
+  align-items: center;
+  margin-bottom: 20px;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
 }
-.contrib-header h2 {
-  font-size: 1.6rem;
-  font-weight: 300;
-  letter-spacing: -0.02em;
+.contrib-total {
+  font-size: 13px;
+  color: var(--text-soft);
 }
-.contrib-header .meta {
-  font-size: 0.82rem;
-  color: var(--fg-subtle);
-}
+.contrib-total strong { color: var(--text); font-weight: 600; }
 .contrib-graph {
   display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
+  gap: 3px;
+  overflow-x: auto;
+  padding-bottom: 8px;
 }
 .contrib-week {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 .contrib-day {
-  width: 16px;
-  height: 16px;
-  border-radius: 3px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--contrib-0);
 }
-.contrib-day.l1 { background: color-mix(in srgb, var(--green) 30%, var(--surface-2)); border-color: color-mix(in srgb, var(--green) 30%, var(--border)); }
-.contrib-day.l2 { background: color-mix(in srgb, var(--green) 55%, var(--surface-2)); border-color: color-mix(in srgb, var(--green) 55%, var(--border)); }
-.contrib-day.l3 { background: color-mix(in srgb, var(--green) 80%, var(--surface-2)); border-color: color-mix(in srgb, var(--green) 80%, var(--border)); }
-.contrib-day.l4 { background: var(--green); border-color: var(--green); }
+.dark .contrib-day { border: 1px solid rgba(255,255,255,0.04); }
+.contrib-day.level-1 { background: var(--contrib-1); }
+.contrib-day.level-2 { background: var(--contrib-2); }
+.contrib-day.level-3 { background: var(--contrib-3); }
+.contrib-day.level-4 { background: var(--contrib-4); }
 .contrib-legend {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.72rem;
-  color: var(--fg-subtle);
-  margin-top: 16px;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 12px;
+  justify-content: flex-end;
 }
-.contrib-legend .sq {
-  width: 14px; height: 14px;
-  border-radius: 3px;
-  border: 1px solid var(--border);
+.contrib-legend .contrib-day {
+  width: 11px;
+  height: 11px;
+  border: none;
 }
 
-/* ===== CONTRIBUTORS ===== */
-.contributors {
-  padding: 80px 0;
-  border-bottom: 1px solid var(--border);
+/* Contributors */
+.contributors-section {
+  padding: 40px 24px 80px;
+  background: var(--bg);
 }
-.contrib-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  margin-top: 36px;
+.contributors-inner { max-width: 1000px; margin: 0 auto; }
+.contributors-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 24px;
 }
-.contrib-card {
-  text-align: center;
-  padding: 28px 16px;
+.contributor-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
   border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  transition: background 0.2s;
+  border-radius: 10px;
+  background: var(--bg-card);
+  transition: border-color 0.2s;
 }
-.contrib-card:hover { background: var(--surface-2); }
-.contrib-avatar {
-  width: 64px; height: 64px;
+.contributor-card:hover { border-color: var(--text); }
+.contributor-card img {
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  margin: 0 auto 14px;
-  border: 2px solid var(--border-strong);
-  overflow: hidden;
+  object-fit: cover;
 }
-.contrib-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.contrib-name {
-  font-size: 0.92rem;
+.contributor-info {
+  display: flex;
+  flex-direction: column;
+}
+.contributor-name {
+  font-size: 13px;
   font-weight: 500;
-  margin-bottom: 4px;
+  color: var(--text);
 }
-.contrib-commits {
-  font-size: 0.78rem;
-  color: var(--fg-subtle);
-}
-@media (max-width: 700px) {
-  .contrib-grid { grid-template-columns: repeat(2, 1fr); }
+.contributor-meta {
+  font-size: 11px;
+  color: var(--text-muted);
 }
 
-/* ===== MISSION QUOTE ===== */
+/* Mission */
 .mission {
-  padding: 100px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 80px 24px;
+  background: var(--bg);
+}
+.mission-inner { max-width: 800px; margin: 0 auto; }
+.mission-quote {
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: var(--text);
   text-align: center;
+  font-style: italic;
 }
-.mission .quote-mark {
-  font-size: 3rem;
-  font-weight: 300;
-  color: var(--fg-subtle);
-  line-height: 1;
-  margin-bottom: 20px;
-}
-.mission blockquote {
-  font-size: clamp(1.3rem, 3vw, 2rem);
-  font-weight: 300;
-  letter-spacing: -0.02em;
-  line-height: 1.35;
-  max-width: 700px;
-  margin: 0 auto 24px;
-}
-.mission blockquote em { font-style: italic; }
-.mission .attrib {
-  font-size: 0.85rem;
-  color: var(--fg-subtle);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-weight: 500;
+.mission-attr {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 16px;
+  letter-spacing: 0.05em;
 }
 
-/* ===== CTA ===== */
+/* CTA */
 .cta {
-  padding: 80px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 60px 24px 80px;
+  background: var(--bg);
 }
-.cta-inner {
-  text-align: center;
+.cta-inner { max-width: 1000px; margin: 0 auto; }
+.cta-box {
+  border-top: 1px solid var(--border);
+  padding: 48px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
 }
-.cta h2 {
-  font-size: clamp(1.8rem, 4vw, 2.8rem);
+.cta-text {
+  font-size: 22px;
   font-weight: 300;
-  letter-spacing: -0.02em;
-  margin-bottom: 16px;
-}
-.cta p {
-  color: var(--fg-muted);
-  font-size: 1rem;
-  margin-bottom: 32px;
+  max-width: 500px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 .cta-actions {
   display: flex;
-  justify-content: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.topics {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 40px;
-}
-.topic-tag {
-  font-size: 0.75rem;
-  font-weight: 500;
-  padding: 5px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  color: var(--fg-muted);
-  transition: border-color 0.2s, color 0.2s;
-}
-.topic-tag:hover { border-color: var(--fg); color: var(--fg); }
-
-/* ===== FOOTER ===== */
-footer {
-  padding: 60px 0 40px;
-  background: var(--surface);
-}
-.footer-grid {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr;
-  gap: 40px;
-  margin-bottom: 48px;
-}
-.footer-brand p {
-  font-size: 0.85rem;
-  color: var(--fg-muted);
-  margin-top: 14px;
-  max-width: 280px;
-}
-.footer-col h4 {
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-weight: 600;
-  color: var(--fg-subtle);
-  margin-bottom: 16px;
-}
-.footer-col a {
-  display: block;
-  font-size: 0.85rem;
-  color: var(--fg-muted);
-  margin-bottom: 8px;
-  transition: color 0.2s;
-}
-.footer-col a:hover { color: var(--fg); }
-.footer-bottom {
-  border-top: 1px solid var(--border);
-  padding-top: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.8rem;
-  color: var(--fg-subtle);
-  flex-wrap: wrap;
   gap: 12px;
+  flex-wrap: wrap;
 }
-@media (max-width: 700px) {
-  .footer-grid { grid-template-columns: 1fr 1fr; }
-}
-@media (max-width: 480px) {
-  .footer-grid { grid-template-columns: 1fr; }
-}
+@media (max-width: 600px) { .cta-box { flex-direction: column; text-align: center; } }
 
-/* ===== MISC ===== */
-::selection { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+/* Footer */
+footer {
+  padding: 32px 24px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+.footer-inner {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.footer-text {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.footer-links {
+  display: flex;
+  gap: 20px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.footer-links a:hover { color: var(--text); }
 </style>
 </head>
 <body>
 
-<!-- NAV -->
-<nav>
+<button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">
+  <svg class="light-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+  <svg class="dark-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+</button>
+
+<nav id="nav">
   <div class="nav-inner">
-    <a href="#" class="nav-brand">
-      <div class="logo-mark">R</div>
-      Relay
-    </a>
+    <div class="nav-logo">
+      <svg width="24" height="24" viewBox="0 0 28 28" fill="none"><path d="M14 2C8 2 4 6 4 12c0 4 2 7 5 9 0 1 0 3 1 4 1 1 2 1 4 1s3 0 4-1c1-1 1-3 1-4 3-2 5-5 5-9 0-6-4-10-10-10zm-4 8c0-1 1-2 2-2s2 1 2 2-1 2-2 2-2-1-2-2zm8 0c0-1 1-2 2-2s2 1 2 2-1 2-2 2-2-1-2-2zm-4 6c-2 0-4-1-4-3h8c0 2-2 3-4 3z" fill="currentColor"/></svg>
+      <span>valtors / relay</span>
+    </div>
     <div class="nav-links">
       <a href="#features">Features</a>
       <a href="#install">Install</a>
       <a href="#community">Community</a>
       <a href="https://github.com/valtors/relay">GitHub</a>
     </div>
-    <div class="nav-right">
-      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
-        <span id="themeIcon">☀</span>
-      </button>
+    <div class="nav-actions">
+      <a href="https://github.com/valtors" class="nav-gh">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+      </a>
       <a href="https://github.com/valtors/relay" class="nav-cta">Get Started</a>
     </div>
   </div>
 </nav>
 
-<!-- HERO -->
 <section class="hero">
-  <div class="container">
-    <div class="hero-badge">
-      <span class="dot"></span>
-      v0.4.9 · MIT License · Go
-    </div>
-    <h1>One MCP server. <em>40+ tools.</em> Zero config.</h1>
-    <p>MCP server for AI agents. Memory, web fetch, search, file ops, screenshots, and multi-agent coordination in a single Go binary. Stdio transport, stdlib JSON-RPC.</p>
+  <div class="hero-inner">
+    <div class="hero-eyebrow">Relay</div>
+    <h1>One MCP server. 40+ tools. Zero config.</h1>
+    <p class="hero-sub">MCP server for AI agents. Memory, web fetch, search, file ops, screenshots, and multi-agent coordination in a single Go binary. Stdio transport, stdlib JSON-RPC.</p>
     <div class="hero-actions">
-      <a href="#install" class="btn-primary">
-        <span>Install Relay</span>
-        <span>→</span>
-      </a>
-      <a href="https://github.com/valtors/relay" class="btn-ghost">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      <a href="#install" class="btn-primary">Install Relay</a>
+      <a href="https://github.com/valtors/relay" class="btn-outline">
         View on GitHub
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>
       </a>
     </div>
     <div class="hero-meta">
-      <span>⭐ 7 stars</span>
-      <span>🍴 2 forks</span>
-      <span>📄 MIT</span>
-      <span>🔧 Go</span>
-      <span>📦 userelay v0.4.9</span>
+      <span>7 stars</span>
+      <span>2 forks</span>
+      <span>MIT</span>
+      <span>Go</span>
+      <span>npm: userelay v0.4.9</span>
     </div>
   </div>
 </section>
 
-<!-- STATS -->
 <section class="stats">
-  <div class="container-wide">
+  <div class="stats-inner">
+    <div class="stats-eyebrow">The network</div>
     <div class="stats-grid">
-      <div class="stat-cell">
-        <div class="stat-value">40+</div>
+      <div class="stat-item">
+        <div class="stat-num">40+</div>
         <div class="stat-label">Tools</div>
       </div>
-      <div class="stat-cell">
-        <div class="stat-value">1</div>
+      <div class="stat-item">
+        <div class="stat-num">1</div>
         <div class="stat-label">Binary</div>
       </div>
-      <div class="stat-cell">
-        <div class="stat-value">0</div>
-        <div class="stat-label">Config</div>
+      <div class="stat-item">
+        <div class="stat-num">7</div>
+        <div class="stat-label">GitHub Stars</div>
       </div>
-      <div class="stat-cell">
-        <div class="stat-value">MIT</div>
-        <div class="stat-label">License</div>
+      <div class="stat-item">
+        <div class="stat-num">4+</div>
+        <div class="stat-label">Contributors</div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- BANNER 1 -->
-<section class="banner">
-  <img src="https://raw.githubusercontent.com/valtors/relay-landing/master/assets/workbench.jpg" alt="Oil painting of a workbench" loading="lazy">
-  <div class="banner-overlay">
-    <div class="container-wide">
-      <div class="banner-label">Built for agents</div>
-      <div class="banner-title">Every tool an agent needs, <em>on a single workbench.</em></div>
-      <div class="banner-subtitle">Memory, web fetch, search, file operations, screenshots — all accessible through one stdio endpoint.</div>
+<section class="art-section">
+  <div class="art-inner">
+    <div class="art-banner">
+      <img src="https://raw.githubusercontent.com/valtors/relay-landing/master/assets/workbench.jpg" alt="Oil painting of a workbench at golden hour" loading="lazy" />
+      <div class="art-overlay">
+        <div class="art-text">Every tool an agent needs, on a single workbench. Memory, web fetch, search, file operations, screenshots.</div>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- FEATURES -->
 <section class="features" id="features">
-  <div class="container">
-    <div class="section-header">
-      <span class="label">Features</span>
-      <h2>Everything your agent needs, nothing it doesn't.</h2>
-    </div>
-    <div class="feature-grid">
-      <div class="feature-card">
-        <div class="feature-icon">🛠</div>
+  <div class="features-inner">
+    <div class="section-eyebrow">Features</div>
+    <h2 class="section-heading">Everything your agent needs, nothing it doesn't.</h2>
+    <div class="features-grid">
+      <div class="feature-item">
         <h3>40+ Tools</h3>
-        <p>A comprehensive toolkit covering memory, search, file ops, and more — all from one server.</p>
+        <p>Comprehensive toolkit covering memory, search, file ops, and more, all from one server.</p>
       </div>
-      <div class="feature-card">
-        <div class="feature-icon">🧠</div>
+      <div class="feature-item">
         <h3>Agent Memory</h3>
         <p>Persistent memory storage lets agents recall context across sessions and conversations.</p>
       </div>
-      <div class="feature-card">
-        <div class="feature-icon">🌐</div>
+      <div class="feature-item">
         <h3>Web Fetch</h3>
         <p>Retrieve and parse web content with built-in extraction. Clean text, ready for context.</p>
       </div>
-      <div class="feature-card">
-        <div class="feature-icon">📸</div>
+      <div class="feature-item">
         <h3>Screenshots</h3>
-        <p>Capture page snapshots for visual context. Useful for debugging and verification workflows.</p>
+        <p>Capture page snapshots for visual context. Useful for debugging and verification.</p>
       </div>
-      <div class="feature-card">
-        <div class="feature-icon">🔀</div>
+      <div class="feature-item">
         <h3>Multi-Agent Coordination</h3>
         <p>Coordinate multiple agents through shared state and messaging primitives.</p>
       </div>
-      <div class="feature-card">
-        <div class="feature-icon">⚡</div>
+      <div class="feature-item">
         <h3>Stdio Transport</h3>
-        <p>Standard stdio transport with stdlib JSON-RPC. No HTTP servers, no extra dependencies.</p>
+        <p>Standard stdio transport with stdlib JSON-RPC. No HTTP servers, no extra deps.</p>
       </div>
-      <div class="feature-card">
-        <div class="feature-icon">📦</div>
+      <div class="feature-item">
         <h3>Single Binary</h3>
         <p>One Go binary. No runtime, no containers, no orchestration. Just install and run.</p>
       </div>
-      <div class="feature-card">
-        <div class="feature-icon">⚙</div>
+      <div class="feature-item">
         <h3>Zero Config</h3>
         <p>Sensible defaults out of the box. Get started in seconds, configure later if needed.</p>
       </div>
-      <div class="feature-card">
-        <div class="feature-icon">🚀</div>
+      <div class="feature-item">
         <h3>Go Performance</h3>
         <p>Built in Go for speed and reliability. Minimal footprint, maximal throughput.</p>
       </div>
@@ -834,273 +710,199 @@ footer {
   </div>
 </section>
 
-<!-- BANNER 2 -->
-<section class="banner">
-  <img src="https://raw.githubusercontent.com/valtors/relay-landing/master/assets/open-book.jpg" alt="Oil painting of an open book" loading="lazy">
-  <div class="banner-overlay">
-    <div class="container-wide">
-      <div class="banner-label">Open source</div>
-      <div class="banner-title">Read the source. <em>Build on the story.</em></div>
-      <div class="banner-subtitle">MIT licensed, fully transparent. Every line of Relay is yours to study, fork, and extend.</div>
+<section class="art-section">
+  <div class="art-inner">
+    <div class="art-banner">
+      <img src="https://raw.githubusercontent.com/valtors/relay-landing/master/assets/open-book.jpg" alt="Oil painting of an open book on a hilltop" loading="lazy" />
+      <div class="art-overlay">
+        <div class="art-text">Open source, open access. MIT licensed, fully transparent. Every line of Relay is yours to study, fork, and extend.</div>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- INSTALL -->
 <section class="install" id="install">
-  <div class="container">
-    <div class="install-inner">
-      <span class="label" style="display:block; margin-bottom:14px;">Quick Start</span>
-      <h2>Install in one command.</h2>
-      <p>No dependencies. No build step. Just Go.</p>
-      <div class="install-tabs">
-        <div class="install-tab active" data-tab="go">Go Install</div>
-        <div class="install-tab" data-tab="npm">npm</div>
-        <div class="install-tab" data-tab="manual">Manual</div>
-      </div>
-
-      <div class="code-block" id="codeBlock">
-        <div class="code-block-header">
-          <span class="label" id="codeLabel">Terminal</span>
-          <button class="copy-btn" onclick="copyCode()">Copy</button>
-        </div>
-        <pre id="codeContent"><span class="prompt">$ </span>go install <span class="str">github.com/valtors/relay</span><span class="flag">@latest</span></pre>
-      </div>
-      <p style="font-size:0.82rem; color:var(--fg-subtle);">Then add Relay as an MCP server to your agent config. That's it.</p>
+  <div class="install-inner">
+    <div class="section-eyebrow">Get started</div>
+    <h2 class="section-heading">Install in one command.</h2>
+    <p class="section-sub">No dependencies. No build step. Just Go.</p>
+    <div class="install-tabs">
+      <div class="install-tab active" data-tab="go">Go Install</div>
+      <div class="install-tab" data-tab="npm">npm</div>
+      <div class="install-tab" data-tab="manual">Manual</div>
+    </div>
+    <div class="install-code" id="codeBlock">
+<span class="prompt">$</span> <span class="cmd">go install github.com/valtors/relay@latest</span>
     </div>
   </div>
 </section>
 
-<!-- BANNER 3 -->
-<section class="banner">
-  <img src="https://raw.githubusercontent.com/valtors/relay-landing/master/assets/bridge.jpg" alt="Oil painting of a bridge" loading="lazy">
-  <div class="banner-overlay">
-    <div class="container-wide">
-      <div class="banner-label">Multi-agent</div>
-      <div class="banner-title">A bridge between <em>every agent</em> you run.</div>
-      <div class="banner-subtitle">Shared state, messaging primitives, and coordination tools for orchestrating complex multi-agent workflows.</div>
+<section class="art-section">
+  <div class="art-inner">
+    <div class="art-banner">
+      <img src="https://raw.githubusercontent.com/valtors/relay-landing/master/assets/bridge.jpg" alt="Oil painting of a stone bridge at twilight" loading="lazy" />
+      <div class="art-overlay">
+        <div class="art-text">A bridge between every agent you run. Shared state, messaging primitives, and coordination tools.</div>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- CONTRIBUTION GRAPH -->
-<section class="contribution" id="community">
-  <div class="container">
+<section class="contrib-section" id="community">
+  <div class="contrib-inner">
+    <div class="section-eyebrow">Activity</div>
+    <h2 class="section-heading">Contribution history</h2>
     <div class="contrib-header">
-      <div>
-        <span class="label" style="display:block; margin-bottom:6px;">Activity</span>
-        <h2>Contribution history</h2>
-      </div>
-      <div class="meta">7 weeks · 11 commits · 4 contributors</div>
+      <div class="contrib-total"><strong>11</strong> commits across 4 contributors</div>
     </div>
-    <div class="contrib-graph" id="contribGraph"></div>
+    <div class="contrib-graph" id="contrib-graph"></div>
     <div class="contrib-legend">
       <span>Less</span>
-      <div class="sq" style="background:var(--surface-2);"></div>
-      <div class="sq" style="background:color-mix(in srgb, var(--green) 30%, var(--surface-2));"></div>
-      <div class="sq" style="background:color-mix(in srgb, var(--green) 55%, var(--surface-2));"></div>
-      <div class="sq" style="background:color-mix(in srgb, var(--green) 80%, var(--surface-2));"></div>
-      <div class="sq" style="background:var(--green);"></div>
+      <div class="contrib-day"></div>
+      <div class="contrib-day level-1"></div>
+      <div class="contrib-day level-2"></div>
+      <div class="contrib-day level-3"></div>
+      <div class="contrib-day level-4"></div>
       <span>More</span>
     </div>
   </div>
 </section>
 
-<!-- CONTRIBUTORS -->
-<section class="contributors">
-  <div class="container">
-    <div class="section-header" style="padding-top:0;">
-      <span class="label">Team</span>
-      <h2>Contributors</h2>
-    </div>
-    <div class="contrib-grid">
-      <a href="https://github.com/tamish560" class="contrib-card">
-        <div class="contrib-avatar">
-          <img src="https://avatars.githubusercontent.com/tamish560" alt="tamish560" loading="lazy">
+<section class="contributors-section">
+  <div class="contributors-inner">
+    <div class="section-eyebrow">Contributors</div>
+    <h2 class="section-heading">Built in the open.</h2>
+    <div class="contributors-grid">
+      <a href="https://github.com/tamish560" class="contributor-card">
+        <img src="https://avatars.githubusercontent.com/u/189916421?v=4" alt="tamish560" loading="lazy" />
+        <div class="contributor-info">
+          <span class="contributor-name">tamish560</span>
+          <span class="contributor-meta">155 contributions</span>
         </div>
-        <div class="contrib-name">tamish560</div>
-        <div class="contrib-commits">155 commits</div>
       </a>
-      <a href="https://github.com/leemeo3" class="contrib-card">
-        <div class="contrib-avatar">
-          <img src="https://avatars.githubusercontent.com/leemeo3" alt="leemeo3" loading="lazy">
+      <a href="https://github.com/leemeo3" class="contributor-card">
+        <img src="https://avatars.githubusercontent.com/u/117142323?v=4" alt="leemeo3" loading="lazy" />
+        <div class="contributor-info">
+          <span class="contributor-name">leemeo3</span>
+          <span class="contributor-meta">2 contributions</span>
         </div>
-        <div class="contrib-name">leemeo3</div>
-        <div class="contrib-commits">2 commits</div>
       </a>
-      <a href="https://github.com/ishaan-jindal" class="contrib-card">
-        <div class="contrib-avatar">
-          <img src="https://avatars.githubusercontent.com/ishaan-jindal" alt="ishaan-jindal" loading="lazy">
+      <a href="https://github.com/ishaan-jindal" class="contributor-card">
+        <img src="https://avatars.githubusercontent.com/u/122903391?v=4" alt="ishaan-jindal" loading="lazy" />
+        <div class="contributor-info">
+          <span class="contributor-name">ishaan-jindal</span>
+          <span class="contributor-meta">1 contribution</span>
         </div>
-        <div class="contrib-name">ishaan-jindal</div>
-        <div class="contrib-commits">1 commit</div>
       </a>
-      <a href="https://github.com/nabsei" class="contrib-card">
-        <div class="contrib-avatar">
-          <img src="https://avatars.githubusercontent.com/nabsei" alt="nabsei" loading="lazy">
+      <a href="https://github.com/nabsei" class="contributor-card">
+        <img src="https://avatars.githubusercontent.com/u/166228107?v=4" alt="nabsei" loading="lazy" />
+        <div class="contributor-info">
+          <span class="contributor-name">nabsei</span>
+          <span class="contributor-meta">1 contribution</span>
         </div>
-        <div class="contrib-name">nabsei</div>
-        <div class="contrib-commits">1 commit</div>
       </a>
     </div>
   </div>
 </section>
 
-<!-- MISSION QUOTE -->
 <section class="mission">
-  <div class="container">
-    <div class="quote-mark">"</div>
-    <blockquote>The best tool is the one you <em>never think about.</em> Relay stays out of the way and lets agents do what they do best.</blockquote>
-    <div class="attrib">Relay Project Mission</div>
+  <div class="mission-inner">
+    <div class="mission-quote">"The best tool is the one you never think about. Relay stays out of the way and lets agents do what they do best."</div>
+    <div class="mission-attr">RELAY - THE FUTURE BEGINS HERE</div>
   </div>
 </section>
 
-<!-- CTA -->
 <section class="cta">
-  <div class="container">
-    <div class="cta-inner">
-      <span class="label" style="display:block; margin-bottom:14px;">Get Started</span>
-      <h2>Ship agents with confidence.</h2>
-      <p>Install Relay, point your agents at it, and start building. It takes less than a minute.</p>
+  <div class="cta-inner">
+    <div class="cta-box">
+      <div class="cta-text">Ship agents with confidence.</div>
       <div class="cta-actions">
         <a href="https://github.com/valtors/relay" class="btn-primary">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
           Star on GitHub
         </a>
-        <a href="#install" class="btn-ghost">Read the docs →</a>
-      </div>
-      <div class="topics">
-        <span class="topic-tag">mcp</span>
-        <span class="topic-tag">mcp-server</span>
-        <span class="topic-tag">model-context-protocol</span>
-        <span class="topic-tag">go</span>
-        <span class="topic-tag">ai-agents</span>
-        <span class="topic-tag">multi-agent</span>
+        <a href="#install" class="btn-outline">Install</a>
       </div>
     </div>
   </div>
 </section>
 
-<!-- FOOTER -->
 <footer>
-  <div class="container-wide">
-    <div class="footer-grid">
-      <div class="footer-brand">
-        <a href="#" class="nav-brand">
-          <div class="logo-mark">R</div>
-          Relay
-        </a>
-        <p>One MCP server for AI agents. 40+ tools, zero config, single Go binary.</p>
-      </div>
-      <div class="footer-col">
-        <h4>Project</h4>
-        <a href="#features">Features</a>
-        <a href="#install">Install</a>
-        <a href="https://github.com/valtors/relay">Source</a>
-        <a href="#">Changelog</a>
-      </div>
-      <div class="footer-col">
-        <h4>Community</h4>
-        <a href="https://github.com/valtors/relay">GitHub</a>
-        <a href="#community">Contributors</a>
-        <a href="#">Issues</a>
-        <a href="#">Discussions</a>
-      </div>
-      <div class="footer-col">
-        <h4>Resources</h4>
-        <a href="#">Documentation</a>
-        <a href="#">API Reference</a>
-        <a href="#">npm package</a>
-        <a href="#">License (MIT)</a>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <span>© 2025 Valtors. Released under MIT.</span>
-      <span>github.com/valtors/relay</span>
+  <div class="footer-inner">
+    <div class="footer-text">Relay. MIT licensed. github.com/valtors/relay</div>
+    <div class="footer-links">
+      <a href="https://github.com/valtors/relay">GitHub</a>
+      <a href="https://github.com/valtors">Valtors</a>
+      <a href="https://github.com/valtors/reflow">Reflow</a>
+      <a href="https://github.com/valtors/observer">Observer</a>
     </div>
   </div>
 </footer>
 
 <script>
-// ===== THEME TOGGLE =====
-const themeToggle = document.getElementById('themeToggle');
-const themeIcon = document.getElementById('themeIcon');
-const html = document.documentElement;
-
-function updateThemeIcon() {
-  themeIcon.textContent = html.classList.contains('dark') ? '☀' : '☾';
+function toggleTheme() {
+  const html = document.documentElement;
+  if (html.classList.contains('dark')) {
+    html.classList.remove('dark');
+    localStorage.theme = 'light';
+  } else {
+    html.classList.add('dark');
+    localStorage.theme = 'dark';
+  }
 }
 
-themeToggle.addEventListener('click', () => {
-  html.classList.toggle('dark');
-  updateThemeIcon();
+(function() {
+  const saved = localStorage.theme;
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (saved === 'light' || (!saved && !prefersDark)) {
+    document.documentElement.classList.remove('dark');
+  }
+})();
+
+window.addEventListener('scroll', function() {
+  const nav = document.getElementById('nav');
+  if (window.scrollY > 20) {
+    nav.classList.add('scrolled');
+  } else {
+    nav.classList.remove('scrolled');
+  }
 });
-updateThemeIcon();
 
-// ===== INSTALL TABS =====
-const tabs = document.querySelectorAll('.install-tab');
-const codeContent = document.getElementById('codeContent');
-const codeLabel = document.getElementById('codeLabel');
-
-const snippets = {
-  go: '<span class="prompt">$ </span>go install <span class="str">github.com/valtors/relay</span><span class="flag">@latest</span>',
-  npm: '<span class="prompt">$ </span>npm install <span class="str">userelay@0.4.9</span>\n<span class="cmt"># or</span>\n<span class="prompt">$ </span>npx <span class="str">userelay</span>',
-  manual: '<span class="prompt">$ </span>git clone <span class="str">https://github.com/valtors/relay</span>\n<span class="prompt">$ </span>cd relay\n<span class="prompt">$ </span>go build <span class="flag">-o</span> relay\n<span class="prompt">$ </span>./relay'
+// Install tabs
+var snippets = {
+  go: '<span class="prompt">$</span> <span class="cmd">go install github.com/valtors/relay@latest</span>',
+  npm: '<span class="prompt">$</span> <span class="cmd">npm install userelay@0.4.9</span>\n<span class="prompt">$</span> <span class="cmd">npx userelay</span>',
+  manual: '<span class="prompt">$</span> <span class="cmd">git clone https://github.com/valtors/relay</span>\n<span class="prompt">$</span> <span class="cmd">cd relay</span>\n<span class="prompt">$</span> <span class="cmd">go build -o relay</span>\n<span class="prompt">$</span> <span class="cmd">./relay</span>'
 };
 
-const labels = { go: 'Terminal', npm: 'npm', manual: 'Build from source' };
-
-tabs.forEach(tab => {
-  tab.addEventListener('click', () => {
-    tabs.forEach(t => t.classList.remove('active'));
+document.querySelectorAll('.install-tab').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.install-tab').forEach(function(t) { t.classList.remove('active'); });
     tab.classList.add('active');
-    const key = tab.dataset.tab;
-    codeContent.innerHTML = snippets[key];
-    codeLabel.textContent = labels[key];
+    document.getElementById('codeBlock').innerHTML = snippets[tab.dataset.tab];
   });
 });
 
-// ===== COPY CODE =====
-function copyCode() {
-  const text = codeContent.textContent.replace(/^\$\s/gm, '');
-  navigator.clipboard.writeText(text).then(() => {
-    const btn = document.querySelector('.copy-btn');
-    btn.textContent = 'Copied!';
-    setTimeout(() => btn.textContent = 'Copy', 2000);
+// Contribution graph
+(function() {
+  var data = [[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,1,0,0,0,0],[0,2,0,1,0,0,0],[0,3,2,0,1,2,0],[2,4,3,2,3,1,0]];
+  var graph = document.getElementById('contrib-graph');
+  data.forEach(function(week) {
+    var col = document.createElement('div');
+    col.className = 'contrib-week';
+    week.forEach(function(count) {
+      var cell = document.createElement('div');
+      cell.className = 'contrib-day';
+      if (count === 0) cell.classList.add('level-0');
+      else if (count <= 1) cell.classList.add('level-1');
+      else if (count <= 2) cell.classList.add('level-2');
+      else if (count <= 3) cell.classList.add('level-3');
+      else cell.classList.add('level-4');
+      col.appendChild(cell);
+    });
+    graph.appendChild(col);
   });
-}
-
-// ===== CONTRIBUTION GRAPH (7 weeks x 7 days, mostly empty) =====
-const contribGraph = document.getElementById('contribGraph');
-// 7 weeks, 7 days each. Pattern: mostly empty, recent activity in last 2 weeks
-const pattern = [
-  // Week 1 - empty
-  [0,0,0,0,0,0,0],
-  // Week 2 - empty
-  [0,0,0,0,0,0,0],
-  // Week 3 - empty
-  [0,0,0,0,0,0,0],
-  // Week 4 - one small commit
-  [0,0,1,0,0,0,0],
-  // Week 5 - a couple
-  [0,2,0,1,0,0,0],
-  // Week 6 - more active
-  [0,3,2,0,1,2,0],
-  // Week 7 - most active (recent)
-  [2,4,3,2,3,1,0],
-];
-
-pattern.forEach(week => {
-  const weekDiv = document.createElement('div');
-  weekDiv.className = 'contrib-week';
-  week.forEach(level => {
-    const day = document.createElement('div');
-    day.className = 'contrib-day';
-    if (level > 0) day.classList.add('l' + Math.min(level, 4));
-    weekDiv.appendChild(day);
-  });
-  contribGraph.appendChild(weekDiv);
-});
+})();
 </script>
 </body>
 </html>
